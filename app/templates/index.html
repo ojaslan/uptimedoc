@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UptimeDoc | Monitoring</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0b1120;
+            color: #e5e7eb;
+            font-family: Arial, sans-serif;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+
+        h1 {
+            color: #38bdf8;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-top: 8px;
+        }
+
+        .status-indicator {
+            color: #22c55e;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card, .panel {
+            background: #151f32;
+            border: 1px solid #263449;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .card p {
+            color: #94a3b8;
+        }
+
+        .card h2 {
+            margin-top: 12px;
+            font-size: 30px;
+        }
+
+        .panel {
+            margin-bottom: 25px;
+        }
+
+        input, button {
+            padding: 12px;
+            border-radius: 7px;
+            border: none;
+            margin-top: 12px;
+        }
+
+        input {
+            background: #0b1120;
+            border: 1px solid #334155;
+            color: white;
+            width: 35%;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            cursor: pointer;
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #263449;
+        }
+
+        th {
+            color: #94a3b8;
+        }
+
+        .UP {
+            color: #22c55e;
+        }
+
+        .DOWN {
+            color: #ef4444;
+        }
+
+        .PENDING {
+            color: #facc15;
+        }
+
+        @media(max-width: 650px) {
+            body { padding: 15px; }
+            .stats { grid-template-columns: 1fr; }
+            input { width: 100%; }
+            table { font-size: 12px; }
+            th, td { padding: 8px; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <div>
+            <h1>UptimeDoc</h1>
+            <p class="subtitle">Website Reliability Monitoring</p>
+        </div>
+        <span class="status-indicator">● System Online</span>
+    </header>
+
+    <section class="stats">
+        <div class="card">
+            <p>Total Websites</p>
+            <h2 id="total">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Websites Online</p>
+            <h2 id="online">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Websites Down</p>
+            <h2 id="offline">0</h2>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h3>Add Website Monitor</h3>
+
+        <form id="websiteForm">
+            <input id="name" placeholder="Website name" required>
+            <input id="url" type="url"
+                   placeholder="https://example.com" required>
+            <button type="submit">Add Website</button>
+        </form>
+
+        <p id="message"></p>
+    </section>
+
+    <section class="panel">
+        <h3>Website Monitoring</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Website</th>
+                    <th>Status</th>
+                    <th>Response Time</th>
+                    <th>Last Checked</th>
+                </tr>
+            </thead>
+
+            <tbody id="websiteTable">
+                <tr>
+                    <td colspan="4">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h3>Recent Incidents</h3>
+        <div id="incidents">Loading incidents...</div>
+    </section>
+
+</div>
+
+<script>
+    async function loadDashboard() {
+        try {
+            const response = await fetch('/websites');
+            const websites = await response.json();
+
+            document.getElementById('total').textContent =
+                websites.length;
+
+            document.getElementById('online').textContent =
+                websites.filter(w => w.status === 'UP').length;
+
+            document.getElementById('offline').textContent =
+                websites.filter(w => w.status === 'DOWN').length;
+
+            const table = document.getElementById('websiteTable');
+            table.innerHTML = '';
+
+            if (websites.length === 0) {
+                table.innerHTML =
+                    '<tr><td colspan="4">No websites added yet.</td></tr>';
+            }
+
+            websites.forEach(w => {
+                table.innerHTML += `
+                    <tr>
+                        <td>${escapeHTML(w.name)}</td>
+                        <td class="${w.status}">● ${w.status}</td>
+                        <td>${w.response_time} ms</td>
+                        <td>${w.last_checked
+                            ? new Date(w.last_checked).toLocaleString()
+                            : 'Not checked'}</td>
+                    </tr>
+                `;
+            });
+
+            const incidentResponse = await fetch('/incidents');
+            const incidents = await incidentResponse.json();
+
+            document.getElementById('incidents').innerHTML =
+                incidents.length
+                ? incidents.slice(0, 10).map(i => `
+                    <p style="padding:10px;border-bottom:1px solid #263449">
+                        <strong>${escapeHTML(i.name)}</strong> -
+                        <span class="${i.status}">${i.status}</span>
+                        | ${new Date(i.timestamp).toLocaleString()}
+                    </p>
+                `).join('')
+                : 'No incidents recorded.';
+
+        } catch (error) {
+            document.getElementById('message').textContent =
+                'Unable to load monitoring data.';
+        }
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
+    }
+
+    document.getElementById('websiteForm').addEventListener(
+        'submit', async function(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('name').value;
+            const url = document.getElementById('url').value;
+
+            const response = await fetch('/websites', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({name, url})
+            });
+
+            const result = await response.json();
+
+            document.getElementById('message').textContent =
+                response.ok ? 'Website added successfully!' :
+                (result.detail || 'Failed to add website.');
+
+            if (response.ok) {
+                event.target.reset();
+                loadDashboard();
+            }
+        }
+    );
+
+    loadDashboard();
+    setInterval(loadDashboard, 10000);
+</script>
+
+</body>
+</html>
