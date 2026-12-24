@@ -1,5 +1,6 @@
 # UptimeDoc
 
+
 > Self-hosted website uptime and downtime monitoring platform built with FastAPI, Docker, SQLite, and AWS EC2.
 
 UptimeDoc is a lightweight monitoring platform that periodically checks websites, measures response time, tracks availability status, records incidents, and provides a web dashboard for monitoring website health.
@@ -7,6 +8,13 @@ UptimeDoc is a lightweight monitoring platform that periodically checks websites
 The project was built to practice real-world DevOps concepts including containerization, Docker networking and volumes, Linux administration, application deployment, health checks, persistent storage, and Git-based project management.
 
 ---
+<p align="center">
+  <img src=""C:\Users\Dell\Downloads\Screenshot 2026-12-24 122412.jpg"" alt="UptimeDoc Monitoring Dashboard" width="100%">
+</p>
+
+<p align="center">
+  <b>UptimeDoc — Website Uptime & Downtime Monitoring Dashboard</b>
+</p>
 
 ## 🚀 Features
 
